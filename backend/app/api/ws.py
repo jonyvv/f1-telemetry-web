@@ -1,8 +1,10 @@
-import asyncio
+import json
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.realtime.websocket_manager import manager
-from app.telemetry.simulator import generate_fake_telemetry
+from app.telemetry.telemetry_service import get_telemetry
+from app.storage.redis_client import redis_client
+from app.storage.telemetry_repository import save_telemetry
 
 router = APIRouter()
 
@@ -13,9 +15,12 @@ async def telemetry_websocket(websocket: WebSocket):
 
     try:
         while True:
-            data = generate_fake_telemetry()
-            await websocket.send_json(data)
-            await asyncio.sleep(0.5)
+            telemetry = get_telemetry()
+
+            if telemetry:
+                redis_client.set("latest_telemetry", json.dumps(telemetry))
+                await save_telemetry(telemetry)
+                await websocket.send_json(telemetry)
 
     except WebSocketDisconnect:
         manager.disconnect(websocket)
