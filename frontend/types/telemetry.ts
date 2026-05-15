@@ -43,8 +43,23 @@ export type CarStatusInfo = {
   ers: number;
   tyre_compound: string;
   actual_tyre_compound?: number;
+  actual_tyre_compound_name?: string;
   visual_tyre_compound?: number;
+  visual_tyre_compound_name?: string;
   tyre_wear: TyreWear;
+  tyre_damage?: TyreWear;
+  brake_damage?: TyreWear;
+  tyre_blisters?: TyreWear;
+  front_left_wing_damage?: number;
+  front_right_wing_damage?: number;
+  rear_wing_damage?: number;
+  floor_damage?: number;
+  diffuser_damage?: number;
+  sidepod_damage?: number;
+  drs_fault?: boolean;
+  ers_fault?: boolean;
+  gearbox_damage?: number;
+  engine_damage?: number;
   engine_temperature?: number;
   brake_temperature_front_left?: number;
   brake_temperature_front_right?: number;
@@ -76,6 +91,8 @@ export type DriverStanding = {
   position: number;
   lap: number;
   lap_time: number;
+  current_lap_time?: number;
+  last_lap_time?: number;
   sector_1?: number;
   sector_2?: number;
   sector_3?: number;
@@ -103,6 +120,7 @@ export type TelemetryData = {
   events: EventItem[];
   drivers: DriverStanding[];
   track_map: TrackMapDriver[];
+  track_outline?: TrackOutlinePoint[];
 };
 
 export type DeltaPoint = {
@@ -114,4 +132,8 @@ export type DeltaPoint = {
 export type TrackTracePoint = {
   x: number;
   y: number;
+  world_x?: number;
+  world_z?: number;
 };
+
+export type TrackOutlinePoint = TrackTracePoint;

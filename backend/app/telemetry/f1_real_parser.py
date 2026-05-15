@@ -230,7 +230,7 @@ WEATHER_NAMES = {
     5: "STORM",
 }
 
-TYRE_COMPOUNDS = {
+ACTUAL_TYRE_COMPOUNDS = {
     7: "INTER",
     8: "WET",
     9: "DRY",
@@ -245,8 +245,16 @@ TYRE_COMPOUNDS = {
     18: "C3",
     19: "C2",
     20: "C1",
-    21: "C0",
+    21: "C6",
     22: "HARD",
+}
+
+VISUAL_TYRE_COMPOUNDS = {
+    7: "INTER",
+    8: "WET",
+    16: "BLANDOS",
+    17: "MEDIOS",
+    18: "DUROS",
 }
 
 EVENT_CODES = {
@@ -334,7 +342,9 @@ class CarStatusData:
     ers_store_energy: float
     ers_percent: int
     actual_tyre_compound: int
+    actual_tyre_compound_name: str
     visual_tyre_compound: int
+    visual_tyre_compound_name: str
     tyre_compound: str
     tyres_age_laps: int
     drs_allowed: bool
@@ -344,6 +354,19 @@ class CarStatusData:
 class CarDamageData:
     index: int
     tyre_wear: dict[str, int]
+    tyre_damage: dict[str, int]
+    brake_damage: dict[str, int]
+    tyre_blisters: dict[str, int]
+    front_left_wing_damage: int
+    front_right_wing_damage: int
+    rear_wing_damage: int
+    floor_damage: int
+    diffuser_damage: int
+    sidepod_damage: int
+    drs_fault: bool
+    ers_fault: bool
+    gearbox_damage: int
+    engine_damage: int
 
 
 @dataclass(slots=True)
@@ -472,6 +495,15 @@ def read_ms_with_minutes(ms_part: int, minutes_part: int) -> float:
 def format_gap(seconds: float) -> str:
     seconds = safe_float(seconds, minimum=0.0)
     return f"+{seconds:.3f}"
+
+
+def map_wheel_array(rear_left: Any, rear_right: Any, front_left: Any, front_right: Any) -> dict[str, int]:
+    return {
+        "front_left": safe_percent(front_left),
+        "front_right": safe_percent(front_right),
+        "rear_left": safe_percent(rear_left),
+        "rear_right": safe_percent(rear_right),
+    }
 
 
 def packet_base_offset(index: int, item_size: int, start_offset: int = HEADER_SIZE) -> int:
@@ -604,7 +636,9 @@ def parse_car_status(data: bytes, header: PacketHeader) -> dict[str, Any]:
 
         actual_compound = read_u8(data, offset + 25)
         visual_compound = read_u8(data, offset + 26)
-        tyre_compound = TYRE_COMPOUNDS.get(actual_compound) or TYRE_COMPOUNDS.get(visual_compound) or f"ID {actual_compound}"
+        actual_compound_name = ACTUAL_TYRE_COMPOUNDS.get(actual_compound, f"ID {actual_compound}")
+        visual_compound_name = VISUAL_TYRE_COMPOUNDS.get(visual_compound, f"ID {visual_compound}")
+        tyre_compound = VISUAL_TYRE_COMPOUNDS.get(visual_compound, actual_compound_name)
         ers_store = safe_float(read_float(data, offset + 37), minimum=0.0, maximum=MAX_ERS_STORE_ENERGY)
 
         entry = CarStatusData(
@@ -614,7 +648,9 @@ def parse_car_status(data: bytes, header: PacketHeader) -> dict[str, Any]:
             ers_store_energy=round(ers_store, 2),
             ers_percent=safe_percent((ers_store / MAX_ERS_STORE_ENERGY) * 100.0),
             actual_tyre_compound=actual_compound,
+            actual_tyre_compound_name=actual_compound_name,
             visual_tyre_compound=visual_compound,
+            visual_tyre_compound_name=visual_compound_name,
             tyre_compound=tyre_compound,
             tyres_age_laps=read_u8(data, offset + 27),
             drs_allowed=bool(read_u8(data, offset + 22)),
@@ -636,16 +672,28 @@ def parse_car_damage(data: bytes, header: PacketHeader) -> dict[str, Any]:
         if len(data) < offset + CAR_DAMAGE_SIZE:
             break
 
-        # Official order is [RL, RR, FL, FR]. We remap to frontend-friendly keys explicitly.
+        # Official wheel-array order is [RL, RR, FL, FR]. F1 25 added tyreBlisters
+        # before aero damage, so wing damage starts at byte 28 within CarDamageData.
         rear_left, rear_right, front_left, front_right = struct.unpack_from("<ffff", data, offset)
+        tyre_damage = struct.unpack_from("<BBBB", data, offset + 16)
+        brake_damage = struct.unpack_from("<BBBB", data, offset + 20)
+        tyre_blisters = struct.unpack_from("<BBBB", data, offset + 24)
         entry = CarDamageData(
             index=index,
-            tyre_wear={
-                "front_left": safe_percent(front_left),
-                "front_right": safe_percent(front_right),
-                "rear_left": safe_percent(rear_left),
-                "rear_right": safe_percent(rear_right),
-            },
+            tyre_wear=map_wheel_array(rear_left, rear_right, front_left, front_right),
+            tyre_damage=map_wheel_array(*tyre_damage),
+            brake_damage=map_wheel_array(*brake_damage),
+            tyre_blisters=map_wheel_array(*tyre_blisters),
+            front_left_wing_damage=safe_percent(read_u8(data, offset + 28)),
+            front_right_wing_damage=safe_percent(read_u8(data, offset + 29)),
+            rear_wing_damage=safe_percent(read_u8(data, offset + 30)),
+            floor_damage=safe_percent(read_u8(data, offset + 31)),
+            diffuser_damage=safe_percent(read_u8(data, offset + 32)),
+            sidepod_damage=safe_percent(read_u8(data, offset + 33)),
+            drs_fault=bool(read_u8(data, offset + 34)),
+            ers_fault=bool(read_u8(data, offset + 35)),
+            gearbox_damage=safe_percent(read_u8(data, offset + 36)),
+            engine_damage=safe_percent(read_u8(data, offset + 37)),
         )
         entries.append(sanitize_for_json(entry))
 

@@ -24,13 +24,21 @@ export const TEAM_COLORS: Record<string, string> = {
 };
 
 export const COMPOUND_COLORS: Record<string, string> = {
+  BLANDOS: "#ff4d4d",
+  MEDIOS: "#ffd400",
+  DUROS: "#f4f5f7",
+  SOFT: "#ff4d4d",
+  MEDIUM: "#ffd400",
+  HARD: "#f4f5f7",
   C1: "#f4f5f7",
   C2: "#ffd83a",
   C3: "#ffb100",
   C4: "#ff6a00",
   C5: "#ff2b2b",
+  C6: "#c928ff",
   INTER: "#40ff74",
   WET: "#41a7ff",
+  LLUVIA: "#41a7ff",
   UNKNOWN: "#64748b",
 };
 
@@ -212,16 +220,25 @@ export function getPlayerParticipant(
 }
 
 export function buildTrackPath(trace: TrackTracePoint[]): string {
-  if (!trace.length) {
+  if (trace.length < 2) {
     return "";
   }
 
-  const [first, ...rest] = trace;
-  let path = `M ${first.x} ${first.y}`;
+  const [first, second, ...rest] = trace;
+  const startX = (first.x + second.x) / 2;
+  const startY = (first.y + second.y) / 2;
+  let path = `M ${startX} ${startY} Q ${first.x} ${first.y} ${(first.x + second.x) / 2} ${(first.y + second.y) / 2}`;
+  let previous = second;
 
   for (const point of rest) {
-    path += ` L ${point.x} ${point.y}`;
+    const controlX = previous.x;
+    const controlY = previous.y;
+    const midX = (previous.x + point.x) / 2;
+    const midY = (previous.y + point.y) / 2;
+    path += ` Q ${controlX} ${controlY} ${midX} ${midY}`;
+    previous = point;
   }
 
+  path += ` T ${previous.x} ${previous.y}`;
   return path;
 }

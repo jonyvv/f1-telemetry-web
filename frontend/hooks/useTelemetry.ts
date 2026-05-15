@@ -1,48 +1,94 @@
 "use client";
 
-import { startTransition, useEffect } from "react";
-import { useEffectEvent } from "react";
+import { useEffect } from "react";
 
 import { TelemetryData } from "@/types/telemetry";
 import { useTelemetryStore } from "@/store/useTelemetryStore";
 
+function resolveTelemetryWsUrl() {
+  if (typeof window === "undefined") {
+    return "ws://127.0.0.1:8000/ws/telemetry";
+  }
+
+  const explicitUrl = process.env.NEXT_PUBLIC_TELEMETRY_WS_URL;
+  if (explicitUrl) {
+    return explicitUrl;
+  }
+
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const hostname = window.location.hostname || "127.0.0.1";
+  return `${protocol}//${hostname}:8000/ws/telemetry`;
+}
+
 export function useTelemetry() {
   const telemetry = useTelemetryStore((state) => state.telemetry);
   const connected = useTelemetryStore((state) => state.connected);
+  const reconnecting = useTelemetryStore((state) => state.reconnecting);
+  const lastMessageAt = useTelemetryStore((state) => state.lastMessageAt);
+  const packetsReceived = useTelemetryStore((state) => state.packetsReceived);
   const ingestTelemetry = useTelemetryStore((state) => state.ingestTelemetry);
-  const setConnected = useTelemetryStore((state) => state.setConnected);
-
-  const handleMessage = useEffectEvent((event: MessageEvent<string>) => {
-    const nextTelemetry = JSON.parse(event.data) as TelemetryData;
-    startTransition(() => {
-      ingestTelemetry(nextTelemetry);
-    });
-  });
+  const setConnectionState = useTelemetryStore((state) => state.setConnectionState);
 
   useEffect(() => {
-    const socket = new WebSocket("ws://127.0.0.1:8000/ws/telemetry");
+    let socket: WebSocket | null = null;
+    let cancelled = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
 
-    socket.onopen = () => {
-      setConnected(true);
+    const connect = () => {
+      if (cancelled) {
+        return;
+      }
+
+      socket = new WebSocket(resolveTelemetryWsUrl());
+
+      socket.onopen = () => {
+        attempt = 0;
+        setConnectionState({ connected: true, reconnecting: false });
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const nextTelemetry = JSON.parse(event.data) as TelemetryData;
+          ingestTelemetry(nextTelemetry);
+        } catch (error) {
+          console.error("Failed to parse telemetry payload", error);
+        }
+      };
+
+      socket.onclose = () => {
+        if (cancelled) {
+          return;
+        }
+
+        setConnectionState({ connected: false, reconnecting: true });
+        const delay = Math.min(5000, 1000 * 2 ** attempt);
+        attempt += 1;
+        reconnectTimer = setTimeout(connect, delay);
+      };
+
+      socket.onerror = () => {
+        setConnectionState({ connected: false, reconnecting: true });
+        socket?.close();
+      };
     };
 
-    socket.onmessage = handleMessage;
-
-    socket.onclose = () => {
-      setConnected(false);
-    };
-
-    socket.onerror = () => {
-      setConnected(false);
-    };
+    connect();
 
     return () => {
-      socket.close();
+      cancelled = true;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+      }
+      socket?.close();
     };
-  }, [handleMessage, setConnected]);
+  }, [ingestTelemetry, setConnectionState]);
 
   return {
     data: telemetry,
     connected,
+    reconnecting,
+    lastMessageAt,
+    packetsReceived,
   };
 }

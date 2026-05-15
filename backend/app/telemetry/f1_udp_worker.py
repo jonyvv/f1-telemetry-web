@@ -16,7 +16,7 @@ async def start_f1_udp_worker():
 
     while True:
         try:
-            packet_type, packet_data = get_real_f1_packet()
+            packet_type, packet_data = await asyncio.to_thread(get_real_f1_packet)
             if not packet_type or not packet_data:
                 await asyncio.sleep(0.001)
                 continue

@@ -7,21 +7,31 @@ import { buildDeltaPoint, getBestKnownLap, upsertPlayerTrace } from "@/lib/telem
 
 type TelemetryStore = {
   connected: boolean;
+  reconnecting: boolean;
+  lastMessageAt: string | null;
+  packetsReceived: number;
   telemetry: TelemetryData | null;
   bestLapHistory: number[];
   deltaHistory: DeltaPoint[];
   playerTrace: TrackTracePoint[];
-  setConnected: (connected: boolean) => void;
+  setConnectionState: (payload: {
+    connected: boolean;
+    reconnecting?: boolean;
+  }) => void;
   ingestTelemetry: (telemetry: TelemetryData) => void;
 };
 
 export const useTelemetryStore = create<TelemetryStore>((set, get) => ({
   connected: false,
+  reconnecting: false,
+  lastMessageAt: null,
+  packetsReceived: 0,
   telemetry: null,
   bestLapHistory: [],
   deltaHistory: [],
   playerTrace: [],
-  setConnected: (connected) => set({ connected }),
+  setConnectionState: ({ connected, reconnecting = false }) =>
+    set({ connected, reconnecting }),
   ingestTelemetry: (telemetry) => {
     const state = get();
     const lastLap = telemetry.lap?.last_lap_time ?? 0;
@@ -41,6 +51,10 @@ export const useTelemetryStore = create<TelemetryStore>((set, get) => ({
     );
 
     set({
+      connected: true,
+      reconnecting: false,
+      lastMessageAt: telemetry.updated_at ?? new Date().toISOString(),
+      packetsReceived: state.packetsReceived + 1,
       telemetry,
       bestLapHistory,
       deltaHistory,
