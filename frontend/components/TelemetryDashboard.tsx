@@ -1,7 +1,8 @@
 "use client";
 
 import { useTelemetry } from "@/hooks/useTelemetry";
-
+import LiveTimingTable from "@/components/LiveTimingTable";
+import TrackMap from "@/components/TrackMap";
 export default function TelemetryDashboard() {
   const { data, connected } = useTelemetry();
 
@@ -18,7 +19,9 @@ export default function TelemetryDashboard() {
       <header className="flex justify-between items-center border-b border-white/10 pb-4 mb-6">
         <div>
           <h1 className="text-3xl font-bold">F1 Telemetry</h1>
-          <p className="text-gray-400">Datos en tiempo real desde F1 25</p>
+          <p className="text-gray-400">
+            {data.session?.track ?? "Circuito"} · {data.session?.session_type ?? "Sesión"}
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -33,82 +36,95 @@ export default function TelemetryDashboard() {
 
       <section className="grid grid-cols-4 gap-4">
         <Card title="Piloto">
-          <p className="text-4xl font-bold">{data.driver}</p>
-          <p className="text-gray-400">{data.team}</p>
-          <p className="text-red-500 text-5xl font-bold mt-4">P{data.position}</p>
+          <p className="text-4xl font-bold">
+            {data.participants?.[0]?.name ?? "Player"}
+          </p>
+          <p className="text-gray-400">
+            {data.participants?.[0]?.team ?? "Team"}
+          </p>
+          <p className="text-red-500 text-5xl font-bold mt-4">
+            P{data.lap?.position ?? "-"}
+          </p>
         </Card>
 
         <Card title="Velocidad">
-          <p className="text-7xl font-bold">{data.speed}</p>
+          <p className="text-7xl font-bold">{data.player?.speed ?? 0}</p>
           <p className="text-gray-400">KM/H</p>
         </Card>
 
         <Card title="RPM">
-          <p className="text-6xl font-bold">{data.rpm}</p>
+          <p className="text-6xl font-bold">{data.player?.rpm ?? 0}</p>
           <p className="text-gray-400">RPM</p>
         </Card>
 
         <Card title="Marcha">
-          <p className="text-7xl font-bold">{data.gear}</p>
+          <p className="text-7xl font-bold">{data.player?.gear ?? "N"}</p>
         </Card>
 
         <Card title="Acelerador">
-          <Progress value={data.throttle} />
-          <p className="text-3xl font-bold mt-3">{data.throttle}%</p>
+          <Progress value={data.player?.throttle ?? 0} />
+          <p className="text-3xl font-bold mt-3">
+            {data.player?.throttle ?? 0}%
+          </p>
         </Card>
 
         <Card title="Freno">
-          <Progress value={data.brake} />
-          <p className="text-3xl font-bold mt-3">{data.brake}%</p>
+          <Progress value={data.player?.brake ?? 0} />
+          <p className="text-3xl font-bold mt-3">
+            {data.player?.brake ?? 0}%
+          </p>
         </Card>
 
         <Card title="DRS">
           <p
             className={`text-4xl font-bold ${
-              data.drs ? "text-green-500" : "text-red-500"
+              data.player?.drs ? "text-green-500" : "text-red-500"
             }`}
           >
-            {data.drs ? "ACTIVO" : "INACTIVO"}
+            {data.player?.drs ? "ACTIVO" : "INACTIVO"}
           </p>
         </Card>
 
         <Card title="Vuelta">
-          <p className="text-6xl font-bold">{data.lap}</p>
+          <p className="text-6xl font-bold">{data.lap?.lap ?? 0}</p>
+          <p className="text-gray-400">
+            de {data.session?.total_laps ?? "-"}
+          </p>
         </Card>
       </section>
 
       <section className="grid grid-cols-2 gap-4 mt-4">
         <Card title="Neumáticos">
-          <p className="text-xl mb-4">Compuesto: {data.tyres.compound}</p>
+          <p className="text-xl mb-4">
+            Compuesto: {data.car_status?.tyre_compound ?? "N/A"}
+          </p>
+
           <div className="grid grid-cols-2 gap-4">
-            <Tyre label="Del. Izq." value={data.tyres.wear_fl} />
-            <Tyre label="Del. Der." value={data.tyres.wear_fr} />
-            <Tyre label="Tras. Izq." value={data.tyres.wear_rl} />
-            <Tyre label="Tras. Der." value={data.tyres.wear_rr} />
+            <Tyre label="Del. Izq." value={data.car_status?.tyre_wear?.front_left ?? 0} />
+            <Tyre label="Del. Der." value={data.car_status?.tyre_wear?.front_right ?? 0} />
+            <Tyre label="Tras. Izq." value={data.car_status?.tyre_wear?.rear_left ?? 0} />
+            <Tyre label="Tras. Der." value={data.car_status?.tyre_wear?.rear_right ?? 0} />
           </div>
         </Card>
 
-        <Card title="Temperaturas">
+        <Card title="Estado del Auto">
           <div className="grid grid-cols-2 gap-4">
-            <Temp label="Motor" value={data.temperatures.engine} />
-            <Temp label="Freno Del. Izq." value={data.temperatures.brakes_fl} />
-            <Temp label="Freno Del. Der." value={data.temperatures.brakes_fr} />
-            <Temp label="Freno Tras. Izq." value={data.temperatures.brakes_rl} />
-            <Temp label="Freno Tras. Der." value={data.temperatures.brakes_rr} />
+            <Temp label="Motor" value={data.car_status?.engine_temperature ?? 0} />
+            <Metric label="Combustible" value={`${data.car_status?.fuel ?? 0} kg`} />
+            <Metric label="ERS" value={`${data.car_status?.ers ?? 0}%`} />
+            <Metric label="Clima" value={data.session?.weather ?? "N/A"} />
           </div>
         </Card>
       </section>
+      <LiveTimingTable drivers={data.drivers ?? []} />
+      <TrackMap drivers={data.track_map ?? []} />
     </main>
   );
 }
 
-function Card({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="bg-white/5 border border-white/10 rounded-2xl p-5 shadow-xl">
       <h2 className="text-sm uppercase text-gray-400 mb-3">{title}</h2>
@@ -139,6 +155,15 @@ function Temp({ label, value }: { label: string; value: number }) {
     <div>
       <p className="text-gray-400">{label}</p>
       <p className="text-2xl font-bold">{value} °C</p>
+    </div>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-gray-400">{label}</p>
+      <p className="text-2xl font-bold">{value}</p>
     </div>
   );
 }

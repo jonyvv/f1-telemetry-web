@@ -15,18 +15,3 @@ services:
     container_name: f1-redis
     ports:
       - "6379:6379"
-
-  backend:
-    build: ./backend
-    container_name: f1-backend
-    ports:
-      - "8000:8000"
-    depends_on:
-      - mongo
-      - redis
-
-  frontend:
-    build: ./frontend
-    container_name: f1-frontend
-    ports:
-      - "3000:3000"
