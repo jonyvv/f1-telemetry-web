@@ -1,80 +1,117 @@
+export type SessionInfo = {
+  track: string;
+  weather: string;
+  session_type: string;
+  total_laps: number;
+};
+
+export type PlayerInfo = {
+  player_car_index: number;
+  name: string;
+  team: string;
+  position: number;
+  lap: number;
+  speed: number;
+  throttle: number;
+  brake: number;
+  gear: number;
+  rpm: number;
+  drs: boolean;
+};
+
+export type LapInfo = {
+  lap: number;
+  position: number;
+  current_lap_time: number;
+  last_lap_time: number;
+  sector_1: number;
+  sector_2: number;
+  sector_3: number;
+};
+
+export type TyreWear = {
+  front_left: number;
+  front_right: number;
+  rear_left: number;
+  rear_right: number;
+};
+
+export type CarStatusInfo = {
+  fuel: number;
+  fuel_in_tank?: number;
+  fuel_remaining_laps?: number;
+  ers: number;
+  tyre_compound: string;
+  actual_tyre_compound?: number;
+  visual_tyre_compound?: number;
+  tyre_wear: TyreWear;
+  engine_temperature?: number;
+  brake_temperature_front_left?: number;
+  brake_temperature_front_right?: number;
+  brake_temperature_rear_left?: number;
+  brake_temperature_rear_right?: number;
+  gearbox_temperature?: number;
+};
+
+export type Participant = {
+  id: number;
+  driver_id?: number;
+  name: string;
+  team: string;
+  team_id?: number;
+  race_number?: number;
+  nationality?: number;
+};
+
+export type EventItem = {
+  type: string;
+  message: string;
+  lap: number;
+};
+
+export type DriverStanding = {
+  id: number;
+  name: string;
+  team: string;
+  position: number;
+  lap: number;
+  lap_time: number;
+  sector_1?: number;
+  sector_2?: number;
+  sector_3?: number;
+  speed: number;
+  tyre: string;
+  gap: string;
+};
+
+export type TrackMapDriver = {
+  driver_id: number;
+  name: string;
+  x: number;
+  y: number;
+  world_x?: number;
+  world_z?: number;
+};
+
 export type TelemetryData = {
   updated_at: string;
+  session: SessionInfo;
+  player: PlayerInfo;
+  lap: LapInfo;
+  car_status: CarStatusInfo;
+  participants: Participant[];
+  events: EventItem[];
+  drivers: DriverStanding[];
+  track_map: TrackMapDriver[];
+};
 
-  session: {
-    track: string;
-    weather: string;
-    session_type: string;
-    total_laps: number;
-  };
+export type DeltaPoint = {
+  index: number;
+  delta: number;
+  zone: "S1" | "S2" | "S3";
+};
 
-  player: {
-    speed: number;
-    throttle: number;
-    brake: number;
-    gear: number;
-    rpm: number;
-    drs: boolean;
-  };
-
-  lap: {
-    lap: number;
-    position: number;
-    current_lap_time: number;
-    last_lap_time: number;
-    best_lap_time: number;
-    sector_1: number;
-    sector_2: number;
-    sector_3: number;
-  };
-
-  car_status: {
-    fuel: number;
-    ers: number;
-    tyre_compound: string;
-
-    tyre_wear: {
-      front_left: number;
-      front_right: number;
-      rear_left: number;
-      rear_right: number;
-    };
-
-    engine_temperature: number;
-  };
-
-  participants: {
-    position: number;
-    name: string;
-    team: string;
-  }[];
-
-  events: {
-    type: string;
-    message: string;
-    lap: number;
-  }[];
-
-  drivers: {
-    id: number;
-    name: string;
-    team: string;
-    position: number;
-    lap: number;
-    lap_time: number;
-    sector_1: number;
-    sector_2: number;
-    sector_3: number;
-    speed: number;
-    tyre: string;
-    gap: number;
-  }[];
-  
-  track_map: {
-    driver_id: number;
-    name: string;
-    x: number;
-    y: number;
-  }[];
-
+export type TrackTracePoint = {
+  x: number;
+  y: number;
 };

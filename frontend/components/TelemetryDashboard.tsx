@@ -5,7 +5,7 @@ import LiveTimingTable from "@/components/LiveTimingTable";
 import TrackMap from "@/components/TrackMap";
 export default function TelemetryDashboard() {
   const { data, connected } = useTelemetry();
-
+  
   if (!data) {
     return (
       <main className="min-h-screen bg-black text-white flex items-center justify-center">
@@ -14,6 +14,9 @@ export default function TelemetryDashboard() {
     );
   }
 
+  const playerIndex = data.player?.player_car_index ?? data.lap?.player_car_index ?? 0;
+  const playerInfo = data.participants?.[playerIndex];
+  
   return (
     <main className="min-h-screen bg-[#050b12] text-white p-6">
       <header className="flex justify-between items-center border-b border-white/10 pb-4 mb-6">
@@ -37,10 +40,10 @@ export default function TelemetryDashboard() {
       <section className="grid grid-cols-4 gap-4">
         <Card title="Piloto">
           <p className="text-4xl font-bold">
-            {data.participants?.[0]?.name ?? "Player"}
+            {playerInfo?.name ?? "Player"}
           </p>
           <p className="text-gray-400">
-            {data.participants?.[0]?.team ?? "Team"}
+            {playerInfo?.team ?? "Team"}
           </p>
           <p className="text-red-500 text-5xl font-bold mt-4">
             P{data.lap?.position ?? "-"}
